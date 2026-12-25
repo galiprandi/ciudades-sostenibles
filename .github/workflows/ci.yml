@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build + link check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build site with Pages-compatible Jekyll
+        run: >-
+          docker run --rm
+          -v "$PWD:/srv/jekyll"
+          -e JEKYLL_ENV=production
+          jekyll/jekyll:pages jekyll build
+
+      - name: Check internal links with html-proofer
+        run: >-
+          docker run --rm
+          -v "$PWD:/srv/jekyll"
+          jekyll/jekyll:pages sh -c
+          "gem install html-proofer --no-document -q &&
+          htmlproofer _site
+          --disable-external
+          --allow-hash-href
+          --ignore-urls '/^\/edit\//'
+          --swap-urls '^\/ciudades-sostenibles/:/'"
+
+      - name: Verify internal docs are not published
+        run: |
+          for leaked in AGENTS.html ADR.html DESIGN.html README.html LICENSE.html; do
+            if [ -e "_site/$leaked" ]; then
+              echo "::error::$leaked must not be published"
+              exit 1
+            fi
+          done
+          echo "No internal docs in _site output"
+
+  gitleaks:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

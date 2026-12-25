@@ -1,13 +1,13 @@
 # AGENTS.md
 
-Sitio estático **Jekyll** servido por **GitHub Pages** desde `master` (raíz). Deploy = `git push origin master`; Pages rebuildea solo (~1 min).
+Sitio estático **Jekyll** servido por **GitHub Pages** desde `master` (raíz). Deploy = merge de PR a `master` (push directo bloqueado por branch protection: requiere checks `Build + link check` y `Secret scanning` verdes); Pages rebuildea solo (~1 min).
 
 ## Comandos
 
 - Build local (reproduce Pages 1:1, vía Docker):
   `docker run --rm -v "$PWD:/srv/jekyll" -e JEKYLL_ENV=production jekyll/jekyll:pages jekyll build`
 - Salida: `_site/`. Para servir respetando `baseurl`, montar `_site` bajo `/ciudades-sostenibles/`.
-- Deps npm (`marked`, `cssnano`) son devDependencies **no usadas por el sitio**; scripts `dev`/`build` de package.json apuntan a `src/` inexistente (legado Parcel, no usar).
+- El toolchain npm/Parcel legado fue eliminado (ADR-003): no hay `package.json` ni deps npm; el sitio es 100% Jekyll/Pages.
 
 ## Reglas operativas
 
